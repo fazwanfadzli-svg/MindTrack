@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MindTrack{% endblock %} · MindTrack</title>
+  <meta name="description" content="MindTrack helps university students understand their emotional wellbeing and connects them with counselors.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231f7a6d'/%3E%3Cpath d='M6 21c4-9 8-9 10 0 2-9 6-9 10 0' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{% set ep = request.endpoint or '' %}
+<header class="nav" id="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="MindTrack home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1f7a6d"/><path d="M6 21c4-9 8-9 10 0 2-9 6-9 10 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+      MindTrack
+    </a>
+    <button class="menu-btn" aria-label="Toggle menu" onclick="document.getElementById('nav').classList.toggle('open')">☰</button>
+    <nav class="nav-links" aria-label="Main">
+      {% if g.user and g.user.role == 'student' %}
+        <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' }}">Dashboard</a>
+        <a href="{{ url_for('analyse') }}" class="{{ 'active' if ep == 'analyse' }}">Check in</a>
+        <a href="{{ url_for('assessment') }}" class="{{ 'active' if ep in ('assessment','assessment_result') }}">Questionnaire</a>
+        <a href="{{ url_for('history') }}" class="{{ 'active' if ep == 'history' }}">History</a>
+      {% elif g.user %}
+        <a href="{{ url_for('counselor_overview') }}" class="{{ 'active' if ep == 'counselor_overview' }}">Overview</a>
+        <a href="{{ url_for('counselor_students') }}" class="{{ 'active' if ep in ('counselor_students','counselor_student') }}">Students</a>
+        <a href="{{ url_for('counselor_alerts') }}" class="{{ 'active' if ep == 'counselor_alerts' }}">Alerts</a>
+      {% endif %}
+      <a href="{{ url_for('resources') }}" class="{{ 'active' if ep == 'resources' }}">Get help</a>
+    </nav>
+    <div class="nav-right">
+      {% if g.user %}
+        <a href="{{ url_for('profile') }}" style="display:flex;align-items:center;gap:8px;color:var(--ink)" title="Profile">
+          <span class="avatar">{{ short_name(g.user.full_name)[:1]|upper }}</span><span>{{ short_name(g.user.full_name) }}</span>
+        </a>
+        <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button class="btn btn-ghost btn-sm">Log out</button></form>
+      {% else %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('login') }}">Log in</a>
+        <a class="btn btn-sm" href="{{ url_for('register') }}">Get started</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="container">
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% if msgs %}<div class="flashes" role="status">{% for c, m in msgs %}<div class="flash {{ c }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <span>© MindTrack · Final Year Project. An educational tool, not a medical diagnosis.</span>
+    <span>In crisis? Call <a href="tel:0376272929">Befrienders KL 03-7627 2929</a></span>
+  </div>
+</footer>
+<script>window.CSRF = "{{ csrf_token() }}";</script>
+{% if g.user and g.user.role == 'student' %}
+<div class="chatw" id="chatw">
+  <section class="chatw-panel" id="chatw-panel" role="dialog" aria-label="MindTrack Buddy chat" hidden>
+    <header class="chatw-head">
+      <span class="chatw-avatar" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M6 21c4-9 8-9 10 0 2-9 6-9 10 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+      </span>
+      <div class="chatw-title"><strong>MindTrack Buddy</strong><span>Here to listen</span></div>
+      <button class="chatw-icon" id="chatw-reset" type="button" title="Start a new chat" aria-label="Start a new chat">&#8635;</button>
+      <button class="chatw-icon" id="chatw-close" type="button" title="Close chat" aria-label="Close chat">&times;</button>
+    </header>
+    <div class="chatw-log" id="chatw-log" aria-live="polite"></div>
+    <form class="chatw-form" id="chatw-form" autocomplete="off">
+      <label for="chatw-input" class="sr-only">Type a message</label>
+      <textarea id="chatw-input" rows="1" maxlength="1000" placeholder="Type how you're feeling..."></textarea>
+      <button class="chatw-send" type="submit" aria-label="Send">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l18-8L3 4v6l12 2-12 2z" fill="currentColor"/></svg>
+      </button>
+    </form>
+    <p class="chatw-note">{{ CHAT_DISCLAIMER }}</p>
+  </section>
+  <button class="chatw-fab" id="chatw-fab" type="button" aria-controls="chatw-panel" aria-expanded="false" aria-label="Open chat">
+    <svg class="chatw-ic-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="10.5" r="1.2" fill="currentColor"/><circle cx="12" cy="10.5" r="1.2" fill="currentColor"/><circle cx="15" cy="10.5" r="1.2" fill="currentColor"/></svg>
+    <svg class="chatw-ic-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+  </button>
+</div>
+<script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>
+{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

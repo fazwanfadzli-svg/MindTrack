@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Your results{% endblock %}
+{% block content %}
+<div class="page-head between"><div><h1>Your results</h1><p>DASS-21 · {{ a.created_at }}</p></div><a class="btn btn-ghost" href="{{ url_for('assessment') }}">Take it again</a></div>
+{% if a.res.flag %}
+<div class="crisis" style="margin-bottom:20px" role="alert"><h4>Your answers suggest you may be having a hard time</h4>
+  <p class="small" style="margin-bottom:8px">Please consider talking to someone today. These lines are free and confidential:</p>
+  {% for h in HELPLINES %}<div class="helpline"><span>{{ h.name }} <span class="small muted">· {{ h.note }}</span></span><a href="tel:{{ h.number|replace(' ','')|replace('-','') }}">{{ h.number }}</a></div>{% endfor %}</div>
+{% endif %}
+<div class="grid g-side">
+  <div class="card">
+    <h3>Your scores</h3>
+    {% for key, name, hi in [('depression','Depression',42),('anxiety','Anxiety',42),('stress','Stress',42)] %}
+    {% set r = a.res[key] %}
+    <div class="score-row"><strong>{{ name }}</strong>
+      <div class="bar"><i style="width:{{ (r.score / hi * 100)|round }}%;background:var(--{{ ['normal','anxiety','anxiety','suicidal','suicidal'][r.level] }})"></i></div>
+      <span><span class="small muted">{{ r.score }}/42 · </span><span class="badge b-sev{{ r.level }}">{{ r.label }}</span></span></div>
+    {% endfor %}
+    <p class="small muted" style="margin:16px 0 0">Scores are the sum of seven questions per area, multiplied by 2, as in the official DASS-21 manual. This is a screening result, not a diagnosis.</p>
+  </div>
+  <div class="card"><h3>What next?</h3>
+    <p class="muted">If any area is Moderate or higher, or you simply feel overwhelmed, consider booking a session with your university counselor.</p>
+    <a class="btn btn-block" href="{{ url_for('resources') }}">Get support</a>
+    <a class="btn btn-ghost btn-block" style="margin-top:10px" href="{{ url_for('analyse') }}">Write a check-in</a>
+  </div>
+</div>
+{% if past|length > 1 %}
+<div class="card" style="margin-top:20px"><h3>Previous results</h3>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Depression</th><th>Anxiety</th><th>Stress</th></tr></thead><tbody>
+{% for p in past %}<tr><td class="small muted">{{ p.created_at }}</td>
+{% for k in ['depression','anxiety','stress'] %}<td>{{ p.res[k].score }} <span class="badge b-sev{{ p.res[k].level }}">{{ p.res[k].label }}</span></td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div></div>
+{% endif %}
+{% endblock %}

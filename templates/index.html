@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Understand how you're feeling{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-grid">
+    <div>
+      <span class="eyebrow">Student wellbeing, made approachable</span>
+      <h1>Put your feelings into words. <em>We'll help you understand them.</em></h1>
+      <p class="lead">MindTrack reads what you write and gently reflects what it may show, such as anxiety, low mood or signs you need support. It then connects you to real people who can help.</p>
+      <div class="hero-cta">
+        <a class="btn btn-lg" href="{{ url_for('register') }}">Create free account</a>
+        <a class="btn btn-ghost btn-lg" href="{{ url_for('login') }}">Log in</a>
+      </div>
+      <p class="small muted" style="margin-top:18px">Private by design. You decide whether counselors can see your results.</p>
+    </div>
+    <div class="card demo" aria-hidden="true">
+      <div class="small muted" style="margin-bottom:8px;font-weight:600">EXAMPLE CHECK-IN</div>
+      <div class="fake-input">“I haven't been sleeping and my mind keeps racing about exams…”</div>
+      <div class="between" style="margin-bottom:6px"><strong>Result</strong><span class="badge b-anxiety">Signs of anxiety</span></div>
+      <div class="bar-row"><span>Anxiety</span><div class="bar"><i style="background:var(--anxiety);width:68%" data-w="68%"></i></div><span>68%</span></div>
+      <div class="bar-row"><span>Depression</span><div class="bar"><i style="background:var(--depression);width:19%"></i></div><span>19%</span></div>
+      <div class="bar-row"><span>Normal</span><div class="bar"><i style="background:var(--normal);width:11%"></i></div><span>11%</span></div>
+      <div class="bar-row"><span>Suicidal</span><div class="bar"><i style="background:var(--suicidal);width:2%"></i></div><span>2%</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-title"><h2>How it works</h2><p class="muted">Three simple steps, and you stay in control throughout.</p></div>
+  <div class="grid g3 steps">
+    <div class="card"><div class="icon-dot">1</div><h3>Write freely</h3><p class="muted">Describe how you feel in your own words. A few sentences are enough.</p></div>
+    <div class="card"><div class="icon-dot">2</div><h3>Get a gentle reflection</h3><p class="muted">Our language model estimates which of four states your words are closest to, and shows how confident it is.</p></div>
+    <div class="card"><div class="icon-dot">3</div><h3>Track and reach out</h3><p class="muted">See your mood trend over time and get helpline details instantly whenever your words suggest you need support.</p></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-title"><h2>Built for students and counselors</h2></div>
+  <div class="grid g2">
+    <div class="card"><h3>For students</h3><p class="muted">A private journal-style dashboard with mood trends, history you can delete anytime, and one-tap access to crisis support.</p></div>
+    <div class="card"><h3>For counselors</h3><p class="muted">An alerts inbox that surfaces high-concern entries first, student timelines, private notes and CSV export. Only students who opted in are visible.</p></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="cta-band">
+    <h2>Ready to check in with yourself?</h2>
+    <p>It takes less than a minute to get started.</p>
+    <a class="btn btn-lg" href="{{ url_for('register') }}">Get started</a>
+  </div>
+  <p class="notice" style="margin-top:28px"><strong>Important:</strong> MindTrack is an educational project. It uses a machine-learning model that can make mistakes and does not replace a professional diagnosis. If you are in crisis, call Befrienders KL on 03-7627 2929.</p>
+</section>
+{% endblock %}

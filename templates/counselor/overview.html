@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "counselor/_parts.html" import alert_row, mix_card %}
+{% block title %}Counselor overview{% endblock %}
+{% block head %}<script src="/static/js/chart.umd.js"></script>{% endblock %}
+{% block content %}
+<div class="page-head between"><div><h1>Hi {{ short_name(g.user.full_name) }}</h1><p>Students who have chosen to share their check-ins with counselors.</p></div>
+  <a class="btn btn-ghost" href="{{ url_for('export_csv') }}">Export CSV</a></div>
+<div class="grid g4" style="margin-bottom:20px">
+  <a class="card stat" href="{{ url_for('counselor_students') }}"><div class="num">{{ stats.students }}</div><div class="lbl">Students sharing</div></a>
+  <div class="card stat"><div class="num">{{ stats.active }}</div><div class="lbl">Active in last 7 days</div></div>
+  <div class="card stat"><div class="num">{{ stats.analyses }}</div><div class="lbl">Total check-ins</div></div>
+  <a class="card stat" href="{{ url_for('counselor_alerts') }}"><div class="num" style="color:{{ 'var(--suicidal)' if stats.open_alerts else 'var(--normal)' }}">{{ stats.open_alerts }}</div><div class="lbl">Open crisis alerts</div></a>
+</div>
+
+<div class="card" style="margin-bottom:20px">
+  <div class="between"><h3 style="margin:0">Open crisis alerts</h3><a href="{{ url_for('counselor_alerts') }}">All alerts</a></div>
+  <p class="small muted" style="margin:6px 0 4px">Raised by a safety phrase or the model, from a check-in or the chat. Newest first.</p>
+  {% for it in alerts %}{{ alert_row(it, request.path) }}{% else %}<div class="empty">No open crisis alerts.</div>{% endfor %}
+  {% if stats.open_alerts > alerts|length %}<p class="small" style="margin:10px 0 0"><a href="{{ url_for('counselor_alerts') }}">See all {{ stats.open_alerts }} open alerts</a></p>{% endif %}
+  {% if recent_done %}<div class="day-title" style="margin-top:16px">Recently followed up</div>
+  {% for it in recent_done %}{{ alert_row(it, request.path) }}{% endfor %}{% endif %}
+</div>
+
+<div class="grid g2" style="margin-bottom:20px;align-items:start">
+  <div class="card">
+    <h3 style="margin-bottom:2px">Questionnaire flags</h3>
+    <p class="small muted" style="margin:0 0 4px">Students whose latest DASS-21 is severe or answered item 21 with 2 or more.</p>
+    {% for d in dass_flags %}
+    <div class="alert-row"><div style="flex:1;min-width:200px"><a href="{{ url_for('counselor_student', sid=d.r.user_id) }}"><strong>{{ d.r.full_name }}</strong></a>
+      <span class="small muted">@{{ d.r.username }} · {{ d.r.created_at|nice_date }}</span>
+      <div class="tags">{% for x in d.reasons %}<span class="tag">{{ x }}</span>{% endfor %}</div></div>
+      <span class="badge b-sev3">Flagged</span></div>
+    {% else %}<div class="empty" style="padding:20px 10px">No flagged questionnaires.</div>{% endfor %}
+  </div>
+  <div class="card">
+    <h3 style="margin-bottom:2px">New students</h3>
+    <p class="small muted" style="margin:0 0 4px">Joined in the last 14 days and sharing with counselors.</p>
+    {% for n in new_students %}
+    <div class="alert-row"><div style="flex:1;min-width:200px"><a href="{{ url_for('counselor_student', sid=n.id) }}"><strong>{{ n.full_name }}</strong></a>
+      <span class="small muted">@{{ n.username }}{% if n.student_id %} · {{ n.student_id }}{% endif %} · joined {{ n.created_at|nice_date }}</span></div>
+      {% if n.n %}<span class="small muted">{{ n.n }} check-in{{ 's' if n.n != 1 }}</span>{% else %}<span class="badge b-none">No check-ins yet</span>{% endif %}</div>
+    {% else %}<div class="empty" style="padding:20px 10px">No new students in the last 14 days.</div>{% endfor %}
+  </div>
+</div>
+
+<div class="card charts-head" id="charts" style="margin-bottom:20px">
+  <div class="between" style="align-items:flex-end;gap:16px">
+    <div><h3 style="margin:0">How students are doing</h3>
+      <p class="small muted" style="margin:4px 0 0">{% if chosen %}Showing <strong>{{ chosen.full_name }}</strong> only. <a href="{{ url_for('counselor_student', sid=chosen.id) }}">Open student page</a>{% else %}Showing all students who share with counselors.{% endif %}</p></div>
+    {# Searchable student picker (static/js/picker.js). Works without JavaScript as a plain select + Show button. #}
+    <form method="get" action="{{ url_for('counselor_overview') }}#charts" class="picker" id="picker">
+      <label for="student" class="small muted">Student</label>
+      <select name="student" id="student">
+        <option value="">All students</option>
+        {% for p in picker %}<option value="{{ p.id }}" {{ 'selected' if chosen and chosen.id == p.id }}
+          data-search="{{ p.full_name }} {{ p.username }} {{ p.student_id or '' }}">{{ p.full_name }} · @{{ p.username }}{% if p.student_id %} · {{ p.student_id }}{% endif %}</option>{% endfor %}
+      </select>
+      <button class="btn btn-sm btn-ghost picker-go">Show</button>
+    </form>
+  </div>
+</div>
+
+{# This week vs last week: big numbers, one arrow, plain words #}
+<div class="between" style="margin:0 0 10px"><h3 style="margin:0">This week compared with last week</h3>
+  <span class="small muted">{{ week.total }} check-in{{ 's' if week.total != 1 }} this week · {{ week.total_before }} last week</span></div>
+<div class="grid g4 week-cards" style="margin-bottom:20px">
+  {% for c in week.cards %}
+  <div class="card stat week-card wc-{{ c.cls }}">
+    <div class="wc-name"><i class="dot m-{{ c.cls }}"></i>{{ c.name }}</div>
+    <div class="num">{{ c.n }}{% if c.arrow %} <span class="wc-arrow wc-{{ c.tone }}" aria-hidden="true">{{ c.arrow }}{{ c.diff|abs }}</span>{% endif %}</div>
+    <div class="lbl wc-{{ c.tone }}-text">{{ c.says|capitalize }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid g-side" style="align-items:start">
+  {# Who needs attention: ranked, one plain sentence each #}
+  <div class="card">
+    <h3 style="margin-bottom:2px">Who needs attention</h3>
+    <p class="small muted" style="margin:0 0 6px">Most urgent first. Based on alerts, this week's check-ins and the questionnaire.</p>
+    {% set shown = need if chosen else need[:8] %}
+    {% for a in shown %}
+    <a class="need-row" href="{{ url_for('counselor_student', sid=a.s.id) }}">
+      <i class="dot m-{{ a.cls }}" aria-hidden="true"></i>
+      <div style="flex:1;min-width:0"><strong>{{ a.s.full_name }}</strong> <span class="small muted">@{{ a.s.username }}</span>{% if a.quiet %} <span class="tag tag-quiet">Gone quiet</span>{% endif %}
+        <div class="small need-line">{{ a.line }}</div></div>
+      <span class="need-status t-{{ a.cls }}">{{ a.status }}</span>
+    </a>
+    {% else %}<div class="empty" style="padding:20px 10px">No students yet.</div>{% endfor %}
+    {% if not chosen and need|length > 8 %}<p class="small" style="margin:10px 0 0"><a href="{{ url_for('counselor_students') }}">See all {{ need|length }} students</a></p>{% endif %}
+    <p class="small muted need-key" style="margin:12px 0 0">
+      <span><i class="dot m-suicidal"></i>Act today</span><span><i class="dot m-depression"></i>Check in soon</span>
+      <span><i class="dot m-anxiety"></i>Keep an eye on</span><span><i class="dot m-normal"></i>Doing okay</span></p>
+  </div>
+  {{ mix_card(mix, (chosen.full_name ~ ", last 14 days") if chosen else "All students, last 14 days", "mix") }}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/picker.js') }}"></script>
+<script>
+{% if mix.total %}MB.labelDonut(document.getElementById('mix'), {{ mix.slices|tojson }});{% endif %}
+</script>
+{% endblock %}

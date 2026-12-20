@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "counselor/_parts.html" import alert_row %}
+{% block title %}Crisis alerts{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Crisis alerts</h1><p>Every crisis alert from students who share with counselors, newest first.</p></div>
+<div class="seg-links" role="tablist">
+  {% for key, name in [('open','Open'), ('done','Followed up'), ('all','All')] %}
+  <a href="{{ url_for('counselor_alerts', show=key) }}" class="{{ 'active' if show == key }}" role="tab" aria-selected="{{ 'true' if show == key else 'false' }}">{{ name }}</a>
+  {% endfor %}
+</div>
+<div class="card">
+  {% for it in alerts %}{{ alert_row(it, request.full_path) }}{% else %}<div class="empty">{{ 'No open crisis alerts.' if show == 'open' else 'Nothing here yet.' }}</div>{% endfor %}
+</div>
+{% endblock %}

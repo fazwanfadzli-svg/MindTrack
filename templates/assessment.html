@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Wellbeing questionnaire{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Wellbeing questionnaire</h1>
+<p>This is the DASS-21, a widely used questionnaire for depression, anxiety and stress. For each statement, choose how much it applied to you <strong>over the past week</strong>. It takes about 3 minutes.</p></div>
+<div class="q-progress"><div class="between small muted"><span><span id="done">0</span> of 21 answered</span></div><div class="bar"><i id="pbar" style="width:0"></i></div></div>
+<form method="post" id="qform" novalidate>
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  {% for num, text in items %}
+  <fieldset class="card q-card {{ 'missing' if form and ('q%d'|format(num)) not in form }}" style="border:1px solid var(--line)">
+    <legend class="sr-only">Question {{ num }}</legend>
+    <div class="q-text"><span class="q-num">{{ loop.index }}.</span>{{ text }}</div>
+    <div class="rating">
+      {% for val, label in options %}
+      <label><input type="radio" name="q{{ num }}" value="{{ val }}" {{ 'checked' if form.get('q%d'|format(num)) == val|string }} required><span>{{ label }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+  <div class="notice" style="margin:20px 0">This questionnaire is a screening tool, not a diagnosis. Your answers are saved to your account. Counselors can see them only if you chose to share your results.</div>
+  <button class="btn btn-lg">See my results</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const form = document.getElementById('qform');
+function update() {
+  const n = new Set([...form.querySelectorAll('input[type=radio]:checked')].map(i => i.name)).size;
+  document.getElementById('done').textContent = n;
+  document.getElementById('pbar').style.width = (n / 21 * 100) + '%';
+}
+form.addEventListener('change', e => { e.target.closest('.q-card')?.classList.remove('missing'); update(); });
+form.addEventListener('submit', e => {
+  const missing = [...form.querySelectorAll('.q-card')].filter(c => !c.querySelector('input:checked'));
+  if (missing.length) { e.preventDefault(); missing.forEach(c => c.classList.add('missing')); missing[0].scrollIntoView({behavior:'smooth', block:'center'}); }
+});
+update();
+</script>
+{% endblock %}

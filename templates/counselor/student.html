@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "counselor/_parts.html" import reasons, self_said, followup_form, mix_card %}
+{% block title %}{{ s.full_name }}{% endblock %}
+{% block head %}<script src="/static/js/chart.umd.js"></script>{% endblock %}
+{% block content %}
+<p class="small"><a href="{{ url_for('counselor_students') }}">← All students</a></p>
+<div class="page-head"><h1>{{ s.full_name }}{% if is_new %} <span class="tag tag-new" style="vertical-align:middle">New</span>{% endif %}</h1>
+  <p>@{{ s.username }}{% if s.student_id %} · ID {{ s.student_id }}{% endif %} · Joined {{ s.created_at|nice_date }} · {{ week }}</p></div>
+
+{% if open_alerts %}
+<div class="crisis" style="margin:0 0 20px" role="note"><h4>{{ open_alerts }} open crisis alert{{ 's' if open_alerts != 1 }}</h4>
+  <p class="small" style="margin:0">See the timeline below. Mark each one followed up after you have contacted the student.</p></div>
+{% endif %}
+
+{% if quiet %}
+<div class="quiet-note" role="note"><strong>Gone quiet.</strong> {{ short_name(s.full_name) }} has not checked in for {{ quiet.days }} days, after {{ quiet.count }} check-ins before{% if quiet.last_plain != 'okay' %}, and the last one was {{ quiet.last_plain }}{% endif %}. Silence can be a warning sign, so a short friendly message may help.</div>
+{% endif %}
+
+{% include "counselor/_weekly.html" %}{# weekly summary #}
+
+{# Combined summary, written for the counselor (summary.py, audience="counselor") #}
+{% if wb %}
+<div class="card wb" style="margin-bottom:20px">
+  <div class="between"><h3 style="margin:0">Combined wellbeing summary</h3><span class="badge b-{{ wb.cls }}" style="font-size:.95rem">{{ wb.label }} concern</span></div>
+  <p style="margin:12px 0 14px">{{ wb.advice }}</p>
+  <div class="grid g2" style="gap:12px">
+    <div class="wb-src"><div class="small muted">From writing (latest check-in)</div>
+      {% if wb.text %}<span class="badge b-{{ STATUS[wb.text.label].cls }}">{{ wb.text.label }}</span> <span class="small muted">{{ wb.text.when|nice_date }}{% if wb.text.stale %} · older than 2 weeks{% endif %}</span>
+      {% else %}<span class="small muted">No check-in yet</span>{% endif %}</div>
+    <div class="wb-src"><div class="small muted">From questionnaire (DASS-21)</div>
+      {% if wb.dass %}<span class="badge b-sev{{ wb.dass.level }}">{{ wb.dass.label }}</span> <span class="small muted">{{ wb.dass.when|nice_date }}{% if wb.dass.stale %} · older than 2 weeks{% endif %}</span>
+      {% else %}<span class="small muted">Not completed yet</span>{% endif %}</div>
+  </div>
+  {% if wb.note %}<p class="notice" style="margin:14px 0 0">{{ wb.note }}</p>{% endif %}
+  {% if wb.missing %}<p class="small muted" style="margin:12px 0 0">Based on one source only: the student has not {{ 'taken the questionnaire' if wb.missing == 'dass' else 'written a check-in' }} yet.</p>{% endif %}
+</div>
+{% else %}
+<div class="card empty" style="margin-bottom:20px"><h3>No activity yet</h3><p>{{ short_name(s.full_name) }} has joined but has not written a check-in or taken the questionnaire.</p></div>
+{% endif %}
+
+{% if total %}
+    <div class="card" style="margin-bottom:20px">
+      <div class="between"><h3 style="margin:0">Last 2 weeks</h3><span class="small muted">{{ total }} check-in{{ 's' if total != 1 }} in total</span></div>
+      <p class="small muted" style="margin:6px 0 16px">Each square is one day, coloured by the most serious result that day.</p>
+      <div class="mood-cal" role="list">
+        {% for d in calendar %}
+        <div class="mood-day {{ 'm-' ~ d.mood.cls if d.mood else 'm-none' }}{{ ' is-today' if d.title == 'Today' }}" role="listitem"
+             title="{{ d.title }}: {{ d.mood.name if d.mood else 'no check-in' }}{% if d.count > 1 %} ({{ d.count }} check-ins){% endif %}">
+          <span class="md-dow">{{ 'Today' if d.title == 'Today' else d.dow }}</span>
+          <span class="md-num">{{ d.day }}</span>
+          <span class="md-lbl">{{ d.mood.name if d.mood else '–' }}{% if d.count > 1 %}<br>×{{ d.count }}{% endif %}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% if pattern %}<p class="pattern-line">{{ pattern }}</p>{% endif %}{# four weeks #}
+    </div>
+{% endif %}
+<div class="grid g-side">
+  <div class="grid" style="align-content:start">
+    <div class="card"><h3>Questionnaire results (DASS-21)</h3>
+      {% if assessments %}<div class="table-wrap"><table><thead><tr><th>Date</th><th>Depression</th><th>Anxiety</th><th>Stress</th></tr></thead><tbody>
+      {% for p in assessments %}<tr><td class="small muted">{{ p.created_at|nice_date }}{% if p.res.flag %} <span class="badge b-sev3">Flagged</span>{% endif %}</td>
+      {% for k in ['depression','anxiety','stress'] %}<td>{{ p.res[k].score }} <span class="badge b-sev{{ p.res[k].level }}">{{ p.res[k].label }}</span></td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+      {% else %}<p class="muted small" style="margin:0">No questionnaire completed yet.</p>{% endif %}</div>
+    <div class="card"><h3>Timeline</h3>
+      <p class="small muted" style="margin:0">Every check-in and chat alert, newest first. “Student said” is the mood the student tapped before writing.</p>
+      {% for grp in groups %}
+      <div class="day-group"><div class="day-title">{{ grp.title }}</div>
+        {% for it in grp["items"] %}
+        <div class="alert-row {{ 'done' if it.crisis and it.followed_up }}">
+          <div class="stmt" style="flex:1;min-width:240px">{{ it.statement }}
+            <div class="small muted">{{ it.time }}</div>
+            {% if it.reasons or it.self %}<div class="tags">{{ reasons(it) }}{{ self_said(it) }}</div>{% endif %}</div>
+          <span class="badge b-{{ it.cls }}">{{ it.label }}</span>
+          {{ followup_form(it, request.path) }}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}<div class="empty">No check-ins yet.</div>{% endfor %}
+    </div>
+  </div>
+  <div class="grid" style="align-content:start">
+    {% if total %}{{ mix_card(mix, "Last 14 days", "mix") }}{% endif %}
+    <aside class="card"><h3>Private notes</h3>
+      <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><div class="field"><label class="sr-only" for="body">Note</label><textarea id="body" name="body" style="min-height:110px" maxlength="2000" placeholder="Add a note about a conversation or follow-up…" required></textarea></div><button class="btn btn-sm">Save note</button></form>
+      <div style="margin-top:18px">{% for n in notes %}<div class="note">{{ n.body }}<div class="small muted" style="margin-top:6px">{{ n.cname }} · {{ n.created_at|nice_date }}</div></div>{% else %}<p class="small muted">No notes yet.</p>{% endfor %}</div>
+      <p class="small muted">Notes are visible to counselors only.</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}{% if total %}<script src="{{ url_for('static', filename='js/charts.js') }}"></script><script>
+{% if mix.total %}MB.labelDonut(document.getElementById('mix'), {{ mix.slices|tojson }});{% endif %}
+</script>{% endif %}{% endblock %}

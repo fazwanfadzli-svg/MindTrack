@@ -1,0 +1,10 @@
+# secrets
+.env
+# local data and caches
+instance/
+*.db
+__pycache__/
+*.pyc
+.venv/
+venv/
+.git/

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Get help{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Support is available</h1><p>If you are struggling, reaching out is a sign of strength. These services are free and confidential.</p></div>
+<div class="grid g3">
+  {% for h in HELPLINES %}<div class="card"><h3>{{ h.name }}</h3><p class="muted">{{ h.note }}</p><a class="btn" href="tel:{{ h.number|replace(' ','')|replace('-','') }}">Call {{ h.number }}</a></div>{% endfor %}
+</div>
+<div class="grid g2" style="margin-top:20px">
+  <div class="card"><h3>Talk to your university counselor</h3><p class="muted">Most universities offer free student counseling. Check your university's student affairs or counseling unit for booking details.</p></div>
+  <div class="card"><h3>Small things that help</h3><ul class="muted" style="padding-left:1.1em;margin:0"><li>Slow breathing: in for 4, out for 6, for two minutes</li><li>A short walk outside or a glass of water</li><li>Message a friend or family member you trust</li><li>Take one task at a time and rest between</li></ul></div>
+</div>
+<p class="notice" style="margin-top:24px">MindTrack is an educational tool and not a medical service. If you or someone else is in immediate danger, call 999.</p>
+{% endblock %}

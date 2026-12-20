@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Students</h1><p>Open alerts first, then questionnaire flags, then most recent activity. New sign-ups appear here right away.</p></div>
+<form method="get" class="field" style="max-width:420px"><label class="sr-only" for="q">Search</label><input id="q" type="search" name="q" value="{{ q }}" placeholder="Search by name, username or student ID"></form>
+<div class="card">
+  {% if rows %}<div class="table-wrap"><table class="students-table">
+    <thead><tr><th>Student</th><th>Alerts</th><th>Latest result</th><th>Check-ins</th><th>Last active</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td><a href="{{ url_for('counselor_student', sid=r.id) }}"><strong>{{ r.full_name }}</strong></a>{% if is_new(r.created_at) %} <span class="tag tag-new">New</span>{% endif %}{% if is_quiet(r.n, r.last_at) %} <span class="tag tag-quiet" title="Used to check in, but no check-in for 7+ days">Gone quiet</span>{% endif %}<div class="small muted">@{{ r.username }}{% if r.student_id %} · {{ r.student_id }}{% endif %}</div></td>
+      <td>{% if r.open_alerts %}<span class="badge b-suicidal">{{ r.open_alerts }} open</span>{% endif %}{% if r.dass_flag %} <span class="badge b-sev3">DASS flagged</span>{% endif %}{% if not r.open_alerts and not r.dass_flag %}<span class="muted">—</span>{% endif %}</td>
+      <td>{% if r.last_label %}<span class="badge b-{{ STATUS[r.last_label].cls }}">{{ r.last_label }}</span>{% if r.last_self %}<div class="small muted" style="margin-top:4px">Said: {{ MOOD_TAP[r.last_self].name }}</div>{% endif %}{% else %}<span class="badge b-none">No check-ins yet</span>{% endif %}</td>
+      <td>{{ r.n }}</td>
+      <td class="small muted">{{ r.last_at|nice_date if r.last_at else 'Joined ' ~ (r.created_at|nice_date) }}</td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% else %}<div class="empty"><h3>No students found</h3>{% if q %}<p>Try a different name or ID.</p>{% endif %}</div>{% endif %}
+</div>
+{% if hidden %}<p class="small muted" style="margin-top:14px">{{ hidden }} other student{{ 's have' if hidden != 1 else ' has' }} chosen not to share their results, so they are not listed.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{# "This week at a glance": rule-based summary from weekly_summary.py (no AI, never quotes the student). #}
+{% if weekly %}
+<div class="card weekly" style="margin-bottom:20px">
+  <div class="between"><h3 style="margin:0">This week at a glance</h3><span class="small muted">Automatic summary</span></div>
+  <p class="weekly-head">{{ weekly.headline }}</p>
+  {% if weekly.points %}<ul class="weekly-points">{% for p in weekly.points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+  <p class="small muted" style="margin:10px 0 0">Made from simple rules (counts, topics and scores), not AI. It never shows what the student wrote. Read the timeline for details.</p>
+</div>
+{% endif %}

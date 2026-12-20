@@ -1,0 +1,10 @@
+Flask>=3.0
+gunicorn>=22.0
+numpy
+scipy
+scikit-learn>=1.9,<2
+nltk>=3.8
+vaderSentiment>=3.3
+anthropic>=2.19
+python-dotenv>=1.0
+psycopg[binary]>=3.2

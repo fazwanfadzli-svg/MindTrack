@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Your history</h1><p>Only you (and counselors, if you've allowed it) can see these. You can delete any entry.</p></div>
+<div class="pill-filter" style="margin-bottom:20px">
+  <a href="{{ url_for('history') }}" class="{{ 'on' if not label }}">All</a>
+  {% for k in RISK_ORDER %}<a href="{{ url_for('history', label=k) }}" class="{{ 'on' if label==k }}">{{ k }}</a>{% endfor %}
+</div>
+<div class="card">
+  {% if rows %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>When</th><th>What you wrote</th><th>Result</th><th></th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr><td class="small muted" style="white-space:nowrap">{{ r.created_at }}</td>
+      <td class="stmt">{{ r.statement }}</td>
+      <td><span class="badge b-{{ STATUS[r.label].cls }}">{{ r.label }}</span><div class="small muted">{% if r.rule %}safety check{% else %}{{ (r.confidence*100)|round|int }}% confident{% endif %}</div></td>
+      <td><form method="post" action="{{ url_for('delete_analysis', rid=r.id) }}" onsubmit="return confirm('Delete this entry?')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn btn-ghost btn-sm">Delete</button></form></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<div class="empty"><h3>Nothing here yet</h3><p>Your check-ins will appear here.</p><a class="btn" href="{{ url_for('analyse') }}">New check-in</a></div>{% endif %}
+</div>
+{% endblock %}

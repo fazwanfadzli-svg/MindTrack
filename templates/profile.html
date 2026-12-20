@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Your profile</h1><p>Signed in as <strong>@{{ g.user.username }}</strong> · {{ g.user.role|capitalize }}</p></div>
+<div class="grid g2" style="align-items:start">
+  <form class="card" method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="details">
+    <h3>Details</h3>
+    <div class="field"><label for="fn">Full name</label><input id="fn" name="full_name" type="text" value="{{ g.user.full_name }}" required></div>
+    {% if g.user.role == 'student' %}
+    <div class="field"><label for="si">Student ID</label><input id="si" name="student_id" type="text" value="{{ g.user.student_id }}"></div>
+    <div class="field"><label class="check"><input type="checkbox" name="share" {{ 'checked' if g.user.share_with_counselor }}><span><strong>Share my results with counselors</strong><br><span class="muted small">When off, counselors cannot see your name or check-ins at all.</span></span></label></div>
+    {% endif %}
+    <button class="btn">Save changes</button>
+  </form>
+  <form class="card" method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="password">
+    <h3>Change password</h3>
+    <div class="field"><label for="cur">Current password</label><input id="cur" name="current" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="new">New password</label><input id="new" name="new" type="password" minlength="8" autocomplete="new-password" required></div>
+    <div class="field"><label for="cf">Confirm new password</label><input id="cf" name="confirm" type="password" autocomplete="new-password" required></div>
+    <button class="btn">Update password</button>
+  </form>
+</div>
+<form class="card danger-zone" method="post" style="margin-top:20px" onsubmit="return confirm('This permanently deletes your account and all data. Continue?')">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete">
+  <h3>Delete account</h3><p class="muted">This permanently removes your account and every check-in. It cannot be undone.</p>
+  <div class="row" style="align-items:end"><div class="field" style="flex:1;min-width:220px;margin:0"><label for="dp">Confirm with your password</label><input id="dp" name="current" type="password" required></div><button class="btn btn-danger">Delete my account</button></div>
+</form>
+{% endblock %}

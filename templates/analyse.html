@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Check in{% endblock %}
+{% block content %}
+{% from "_faces.html" import face %}
+<div class="page-head"><h1>How are you feeling?</h1><p>Write a few sentences about what's on your mind. There are no wrong answers.</p></div>
+<div class="grid g-side">
+  <div>
+    <div class="card">
+      <div id="moodtap-label"><strong>First, how are you feeling right now?</strong> <span class="small muted">Optional. Tap one face.</span></div>
+      <div class="mood-tap" id="moodtap" role="group" aria-labelledby="moodtap-label">
+        {% for v in [5, 4, 3, 2, 1] %}{% set m = MOOD_TAP[v] %}
+        <button type="button" data-v="{{ v }}" aria-pressed="false">{{ face(m.face, 44) }}{{ m.name }}</button>
+        {% endfor %}
+      </div>
+      <div class="guide" id="guide">
+        <div class="between">
+          <strong>Not sure what to write? Start with a question.</strong>
+          <button type="button" class="btn btn-ghost btn-sm" id="shuffle">Show another</button>
+        </div>
+        <div class="chips" id="chips" role="group" aria-label="Question topics"></div>
+        <p class="guide-q" id="gq" aria-live="polite">How have you been feeling this past week, and what has been on your mind?</p>
+        <p class="hint" style="margin:0">Answer in a few sentences, in your own words. Please write at least 8 words.</p>
+      </div>
+      <label for="text">Your answer</label>
+      <textarea id="text" maxlength="{{ max_chars }}" aria-describedby="gq" placeholder="Type your answer here…"></textarea>
+      <div class="counter"><span id="count">0</span> / {{ max_chars }}</div>
+      <div class="between" style="margin-top:14px">
+        <span class="small muted" id="err" role="alert" style="color:var(--suicidal)"></span>
+        <button class="btn" id="go">Analyse my words</button>
+      </div>
+    </div>
+    <div id="out" aria-live="polite"></div>
+  </div>
+  <aside class="grid" style="align-content:start">
+    <div class="card">
+      <h3>What the results mean</h3>
+      {% for k in RISK_ORDER %}
+      <div class="legend-item"><span class="badge badge-face b-{{ STATUS[k].cls }}">{{ face(FRIENDLY[k].face, 20) }}{{ FRIENDLY[k].name }}</span><p>{{ STATUS[k].title }}</p></div>
+      {% endfor %}
+    </div>
+    <div class="notice"><strong>Please note:</strong> this is a machine-learning estimate, not a diagnosis. It can be wrong. Trust how you feel, and speak to a professional if you're worried.</div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/checkin.js') }}"></script>{% endblock %}

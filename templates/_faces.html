@@ -1,0 +1,5 @@
+{# Friendly mood faces (SVG files in static/img/faces). Student pages only: never on crisis alerts,
+   helpline messages, DASS results or counselor pages. Decorative by default (the label is always shown as text). #}
+{% macro face(name, size=24, alt='', cls='') -%}
+<img class="face {{ cls }}" src="{{ url_for('static', filename='img/faces/' ~ name ~ '.svg') }}" width="{{ size }}" height="{{ size }}" alt="{{ alt }}" loading="lazy">
+{%- endmacro %}

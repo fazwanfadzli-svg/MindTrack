@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: mindtrack
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 1 -t 120 app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL        # secret: your Neon/Supabase PostgreSQL address; set it in the Render dashboard
+        sync: false
+      - key: TZ                  # show Malaysian time instead of UTC
+        value: Asia/Kuala_Lumpur
+      - key: COUNSELOR_CODE      # secret: set the value in the Render dashboard, never in this file
+        sync: false
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: SEED_DEMO
+        value: "1"
+      - key: ANTHROPIC_API_KEY   # optional: enables AI chat replies; set the value in the Render dashboard
+        sync: false

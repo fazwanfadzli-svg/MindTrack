@@ -1,0 +1,52 @@
+{# Shared pieces for the counselor pages. Internal labels, no mood faces (see counselor.py). #}
+
+{% macro reasons(it) -%}
+{% for x in it.reasons %}<span class="tag {{ 'tag-chat' if x == 'From chat' }}">{{ x }}</span>{% endfor %}
+{%- endmacro %}
+
+{% macro self_said(it) -%}
+{% if it.self %}<span class="tag tag-self" title="The student's own mood tap before writing">Student said: {{ it.self.name }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro followup_form(it, back) -%}
+{% if it.crisis %}
+  {% if it.followed_up %}
+  <form method="post" action="{{ url_for('followup', rid=it.id) }}" class="fu-done"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="undo" value="1"><input type="hidden" name="back" value="{{ back }}">
+    <span class="small muted">Followed up{% if it.followed_by %} by {{ it.followed_by }}{% endif %}{% if it.followed_at %} · {{ it.followed_at|nice_date }}{% endif %}</span>
+    <button class="linkish small" title="Move back to open alerts">Undo</button></form>
+  {% else %}
+  <form method="post" action="{{ url_for('followup', rid=it.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ back }}"><button class="btn btn-sm">Mark followed up</button></form>
+  {% endif %}
+{% endif %}
+{%- endmacro %}
+
+{# One alert in an inbox list (overview and alerts page) #}
+{% macro alert_row(it, back) -%}
+<div class="alert-row {{ 'done' if it.followed_up }}">
+  <div style="flex:1;min-width:240px">
+    <a href="{{ url_for('counselor_student', sid=it.student.user_id) }}"><strong>{{ it.student.full_name }}</strong></a>
+    <span class="small muted">@{{ it.student.username }}{% if it.student.student_id %} · {{ it.student.student_id }}{% endif %} · {{ it.day }}, {{ it.time }}</span>
+    <div class="stmt small muted">“{{ it.statement[:160] }}{{ '…' if it.statement|length > 160 }}”</div>
+    <div class="tags">{{ reasons(it) }}{{ self_said(it) }}</div>
+  </div>
+  <span class="badge b-{{ it.cls }}">{{ it.label }}</span>
+  {{ followup_form(it, back) }}
+</div>
+{%- endmacro %}
+
+{# 14-day mix: donut with counts beside it #}
+{% macro mix_card(mix, title, canvas_id) -%}
+<div class="card">
+  <h3 style="margin-bottom:2px">{{ title }}</h3>
+  <p class="small muted" style="margin:0 0 10px">Check-ins in the last {{ mix.days }} days. A crisis flag counts as {{ mix.slices[-1].name }}.</p>
+  {% if mix.total %}
+  <div class="chart-box donut-box">
+    <canvas id="{{ canvas_id }}" role="img" aria-label="Last {{ mix.days }} days: {% for sl in mix.slices %}{{ sl.name }} {{ sl.count }}{{ ', ' if not loop.last }}{% endfor %}"></canvas>
+    <div class="donut-center" aria-hidden="true"><div class="dc-main"><strong>{{ mix.total }}</strong></div><div class="dc-sub">check-in{{ 's' if mix.total != 1 }}</div></div>
+  </div>
+  <ul class="donut-legend">
+    {% for sl in mix.slices %}<li class="{{ 'zero' if not sl.count }}"><i class="m-{{ sl.cls }}"></i>{{ sl.name }} <span>· {{ sl.count }}</span></li>{% endfor %}
+  </ul>
+  {% else %}<div class="empty" style="padding:30px 10px"><p style="margin:0">No check-ins in the last {{ mix.days }} days.</p></div>{% endif %}
+</div>
+{%- endmacro %}

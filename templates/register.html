@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div class="narrow">
+  <div class="page-head"><h1>Create your account</h1><p>It's free and takes under a minute.</p></div>
+  <form class="card" method="post" id="regform">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <div class="field"><label>I am a…</label>
+      <div class="seg">
+        <label><input type="radio" name="role" value="student" {{ 'checked' if form.get('role','student')=='student' }}><span>Student</span></label>
+        <label><input type="radio" name="role" value="counselor" {{ 'checked' if form.get('role')=='counselor' }}><span>Counselor</span></label>
+      </div></div>
+    <div class="field"><label for="full_name">Full name</label><input id="full_name" name="full_name" type="text" value="{{ form.get('full_name','') }}" required></div>
+    <div class="field"><label for="username">Username</label><input id="username" name="username" type="text" value="{{ form.get('username','') }}" autocomplete="username" required></div>
+    <div class="field" id="sid"><label for="student_id">Student ID <span class="muted" style="font-weight:400">(optional)</span></label><input id="student_id" name="student_id" type="text" value="{{ form.get('student_id','') }}"></div>
+    <div class="field" id="code" hidden><label for="counselor_code">Counselor access code</label><input id="counselor_code" name="counselor_code" type="password"><p class="hint">{% if counselor_signup %}Provided by your university's counseling unit.{% else %}Counselor sign-up is turned off on this server until the administrator sets a code.{% endif %}</p></div>
+    <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required><p class="hint">At least 8 characters.</p></div>
+    <div class="field"><label for="confirm">Confirm password</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" required></div>
+    <div class="field" id="share"><label class="check"><input type="checkbox" name="share" checked><span>Let university counselors see my check-in results so they can support me. <span class="muted">You can change this any time in your profile.</span></span></label></div>
+    <button class="btn btn-block">Create account</button>
+    <p class="small muted" style="margin:16px 0 0;text-align:center">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const f = document.getElementById('regform');
+function sync(){
+  const c = f.role.value === 'counselor';
+  document.getElementById('code').hidden = !c;
+  document.getElementById('sid').hidden = c;
+  document.getElementById('share').hidden = c;
+}
+f.querySelectorAll('[name=role]').forEach(r => r.addEventListener('change', sync)); sync();
+</script>
+{% endblock %}

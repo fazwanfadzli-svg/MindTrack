@@ -1,0 +1,154 @@
+{
+  "selected_model": "Logistic Regression (C=3)",
+  "n_train": 36294,
+  "n_val": 4537,
+  "n_test": 4537,
+  "test": {
+    "accuracy": 0.817280141062376,
+    "macro_f1": 0.8151561285011972,
+    "per_class": {
+      "Anxiety": {
+        "precision": 0.8270676691729323,
+        "recall": 0.9116022099447514,
+        "f1-score": 0.8672798948751642,
+        "support": 362.0
+      },
+      "Depression": {
+        "precision": 0.7858687815428983,
+        "recall": 0.7228116710875332,
+        "f1-score": 0.7530224525043178,
+        "support": 1508.0
+      },
+      "Normal": {
+        "precision": 0.9240506329113924,
+        "recall": 0.9557356608478803,
+        "f1-score": 0.939626110940852,
+        "support": 1604.0
+      },
+      "Suicidal": {
+        "precision": 0.6913919413919414,
+        "recall": 0.7102539981185324,
+        "f1-score": 0.7006960556844548,
+        "support": 1063.0
+      }
+    }
+  },
+  "confusion_matrix": [
+    [
+      330,
+      11,
+      18,
+      3
+    ],
+    [
+      47,
+      1090,
+      49,
+      322
+    ],
+    [
+      20,
+      39,
+      1533,
+      12
+    ],
+    [
+      2,
+      247,
+      59,
+      755
+    ]
+  ],
+  "classes": [
+    "Anxiety",
+    "Depression",
+    "Normal",
+    "Suicidal"
+  ],
+  "by_text_length": [
+    {
+      "bucket": "1-7 words",
+      "n": 642,
+      "accuracy": 0.9626,
+      "macro_f1": 0.7485,
+      "suicidal_recall": 0.5455,
+      "class_mix": {
+        "Anxiety": 14,
+        "Depression": 16,
+        "Normal": 601,
+        "Suicidal": 11
+      }
+    },
+    {
+      "bucket": "8-19 words",
+      "n": 853,
+      "accuracy": 0.8968,
+      "macro_f1": 0.7758,
+      "suicidal_recall": 0.5914,
+      "class_mix": {
+        "Anxiety": 31,
+        "Depression": 85,
+        "Normal": 644,
+        "Suicidal": 93
+      }
+    },
+    {
+      "bucket": "20-59 words",
+      "n": 926,
+      "accuracy": 0.757,
+      "macro_f1": 0.7634,
+      "suicidal_recall": 0.7179,
+      "class_mix": {
+        "Anxiety": 65,
+        "Depression": 324,
+        "Normal": 257,
+        "Suicidal": 280
+      }
+    },
+    {
+      "bucket": "60+ words",
+      "n": 2116,
+      "accuracy": 0.7675,
+      "macro_f1": 0.7847,
+      "suicidal_recall": 0.7261,
+      "class_mix": {
+        "Anxiety": 252,
+        "Depression": 1083,
+        "Normal": 102,
+        "Suicidal": 679
+      }
+    }
+  ],
+  "crisis_threshold_tradeoff": [
+    {
+      "threshold": 0.15,
+      "suicidal_recall": 0.9341,
+      "false_alarm_rate_on_others": 0.2631
+    },
+    {
+      "threshold": 0.2,
+      "suicidal_recall": 0.9106,
+      "false_alarm_rate_on_others": 0.2225
+    },
+    {
+      "threshold": 0.25,
+      "suicidal_recall": 0.8805,
+      "false_alarm_rate_on_others": 0.1923
+    },
+    {
+      "threshold": 0.3,
+      "suicidal_recall": 0.842,
+      "false_alarm_rate_on_others": 0.1635
+    },
+    {
+      "threshold": 0.4,
+      "suicidal_recall": 0.7676,
+      "false_alarm_rate_on_others": 0.1197
+    },
+    {
+      "threshold": 0.5,
+      "suicidal_recall": 0.6839,
+      "false_alarm_rate_on_others": 0.0835
+    }
+  ]
+}

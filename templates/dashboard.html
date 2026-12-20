@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block head %}<script src="/static/js/chart.umd.js"></script>{% endblock %}
+{% block content %}
+{% from "_faces.html" import face %}
+{# Student dashboard. Uses plain-language labels (see friendly.py): Okay / Worried / Low / Need support. #}
+
+{% macro next_step(level) %}
+  {% if level >= 3 %}<a class="btn" href="{{ url_for('resources') }}">Get support now</a>
+  {% elif level == 2 %}<a class="btn" href="{{ url_for('resources') }}">Talk to a counselor</a>
+  {% elif level == 1 %}<a class="btn btn-ghost" href="{{ url_for('resources') }}">See tips that help</a>
+  {% else %}<a class="btn btn-ghost" href="{{ url_for('analyse') }}">Write a check-in</a>{% endif %}
+{% endmacro %}
+
+<div class="page-head between">
+  <div><h1>Hi {{ short_name(g.user.full_name) }} 👋</h1><p>Here's a simple look at how you've been feeling.</p></div>
+  <a class="btn" href="{{ url_for('analyse') }}">New check-in</a>
+</div>
+
+{# Returning after a break: warm, no guilt #}
+{% if guide.welcome_back %}
+<div class="welcome-back" role="status">
+  {{ face('mood4', 44) }}
+  <div style="flex:1"><strong>Welcome back, {{ short_name(g.user.full_name) }}! It's been {{ guide.welcome_back }} days since your last check-in.</strong>
+    <div class="small">Good to see you again. How are you feeling today?</div></div>
+  <a class="btn" href="{{ url_for('analyse') }}">Write a check-in</a>
+</div>
+{% endif %}
+
+{# First-time users: 3 simple steps. Hidden once they have done a check-in AND the questionnaire. #}
+{% if guide.onboarding %}
+<div class="card onboard" style="margin-bottom:20px">
+  <div class="between"><h3 style="margin:0" class="with-face">{{ face('mood5', 30) }}Getting started</h3><span class="small muted">{{ guide.onboarding.done }} of 2 done</span></div>
+  <p class="muted" style="margin:6px 0 14px">Three small steps to get the most out of MindTrack.</p>
+  <ol class="steps">
+    {% for st in guide.onboarding.steps %}
+    <li class="{{ 'done' if st.done }}">
+      <span class="step-dot" aria-hidden="true">{{ '✓' if st.done else loop.index }}</span>
+      <div class="step-body"><strong>{{ st.title }}</strong>{% if st.done %} <span class="small step-done">Done</span>{% endif %}<div class="small muted">{{ st.text }}</div></div>
+      {% if st.action and not st.done %}<a class="btn {{ 'btn-ghost' if loop.index > 1 and not guide.onboarding.steps[0].done }}" href="{{ url_for(st.action) }}">{{ st.button }}</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="small muted" style="margin:14px 0 0">🔒 What you write is private.
+    {% if g.user.share_with_counselor %}Your results are shared with university counselors only because you allowed it, so they can support you.{% else %}Counselors cannot see your results.{% endif %}
+    You can change this any time in <a href="{{ url_for('profile') }}">your profile</a>.</p>
+</div>
+{% endif %}
+
+{# 1. Plain-language summary #}
+{% if total or assess %}
+<div class="card wb summary-card" style="margin-bottom:20px">
+  {% if not (week.n == 0 and guide.welcome_back) %}{# the welcome-back banner already says this #}
+  <div class="summary-top">
+    {% if week.top and week.top != 'Suicidal' %}{{ face(FRIENDLY[week.top].face, 56, cls='summary-face') }}{% endif %}
+    <div>
+      <div class="small muted">This week</div>
+      <h2 class="summary-head">{{ week.headline }}</h2>
+      <p class="summary-detail">{{ week.detail }}</p>
+      {% if week.lead %}<p class="small muted" style="margin:0 0 4px">{{ week.lead }}</p>{% endif %}
+    </div>
+  </div>
+  {% else %}<h3 style="margin:0 0 4px">How you've been</h3>{% endif %}
+  {% if wb %}
+  <div class="suggest">
+    <div>
+      <div class="suggest-label">Our suggestion</div>
+      <p style="margin:2px 0 0">{{ wb.advice }}</p>
+      {% if wb.note %}<p class="small muted" style="margin:8px 0 0">{{ wb.note }}</p>{% endif %}
+      {% if wb.missing and not guide.onboarding %}<p class="small muted" style="margin:8px 0 0">Tip: this suggestion is more reliable when you do both {% if wb.missing == 'dass' %}— <a href="{{ url_for('assessment') }}">take the questionnaire</a>{% else %}— <a href="{{ url_for('analyse') }}">write a check-in</a>{% endif %}.</p>{% endif %}
+    </div>
+    {{ next_step(wb.level) }}
+  </div>
+  {% endif %}
+  <p class="small muted" style="margin:14px 0 0">Need to talk to someone now? Call <a href="tel:0376272929"><strong>Befrienders KL 03-7627 2929</strong></a> (24 hours, free, confidential).</p>
+</div>
+{% endif %}
+
+{% if latest and latest.crisis %}
+<div class="crisis" style="margin:0 0 20px" role="note"><h4>Your latest check-in suggested you may need support</h4>
+  <p class="small" style="margin:0 0 6px">You don't have to go through this alone. These lines are free and open 24 hours.</p>
+  {% for h in HELPLINES %}<div class="helpline"><span>{{ h.name }} <span class="small muted">· {{ h.note }}</span></span><a href="tel:{{ h.number|replace(' ','')|replace('-','') }}">{{ h.number }}</a></div>{% endfor %}</div>
+{% endif %}
+
+{% if total %}
+{# 2. Daily mood calendar #}
+<div class="card" style="margin-bottom:20px">
+  <div class="between"><h3 style="margin:0">Your last 2 weeks</h3><span class="small muted">{{ total }} check-in{{ 's' if total != 1 }} in total</span></div>
+  <p class="small muted" style="margin:6px 0 16px">Each square is one day. The colour shows the strongest feeling you wrote about that day.</p>
+  <div class="mood-cal" role="list">
+    {% for d in calendar %}
+    <div class="mood-day {{ 'm-' ~ d.mood.cls if d.mood else 'm-none' }}{{ ' is-today' if d.title == 'Today' }}" role="listitem"
+         title="{{ d.title }}: {{ d.mood.name if d.mood else 'no check-in' }}{% if d.count > 1 %} ({{ d.count }} check-ins){% endif %}">
+      <span class="md-dow">{{ 'Today' if d.title == 'Today' else d.dow }}</span>
+      <span class="md-num">{{ d.day }}</span>
+      {% if d.mood %}{{ face(d.mood.face, 30, cls='md-face') }}{% else %}<span class="md-face md-empty" aria-hidden="true"></span>{% endif %}
+      <span class="md-lbl">{{ d.mood.name if d.mood else '–' }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="mood-legend">
+    {% for k in RISK_ORDER %}<span>{{ face(FRIENDLY[k].face, 22) }}{{ FRIENDLY[k].name }}</span>{% endfor %}
+    <span><i class="md-empty" aria-hidden="true"></i>No check-in</span>
+  </div>
+</div>
+{% endif %}
+
+{# 5. DASS-21 with a plain explanation and next step #}
+{% if assess %}
+<div class="card" style="margin-bottom:20px">
+  <div class="between"><h3 style="margin:0">Your latest questionnaire</h3><span class="small muted">{{ assess.created_at|nice_date }} · <a href="{{ url_for('assessment_result', rid=assess.id) }}">See details</a></span></div>
+  <p class="small muted" style="margin:6px 0 14px">The DASS-21 questionnaire looks at three areas of how you've felt over the past week.</p>
+  {% if guide.retake %}
+  <div class="retake" role="status">
+    <span>It's been {{ guide.retake }} days since your last questionnaire. Taking it again shows how things have changed since then.</span>
+    <a class="btn btn-sm" href="{{ url_for('assessment') }}">Retake questionnaire</a>
+  </div>
+  {% endif %}
+  <div class="dass-row">
+    {% for i in dass_f["items"] %}<div class="dass-item"><div class="small muted">{{ i.name }}</div><span class="badge b-sev{{ i.level }}">{{ i.label }}</span></div>{% endfor %}
+  </div>
+  <div class="suggest" style="margin-top:16px">
+    <div>
+      <div class="suggest-label">What this means</div>
+      <p style="margin:2px 0 0">Your highest area is <strong>{{ dass_f.worst.name|lower }}</strong>. {{ dass_f.meaning }}</p>
+    </div>
+    {% if dass_f.worst.level >= 2 or dass_f.flag %}<a class="btn" href="{{ url_for('resources') }}">Find support</a>
+    {% elif not guide.retake %}<a class="btn btn-ghost" href="{{ url_for('assessment') }}">Retake in 2 weeks</a>{% endif %}
+  </div>
+</div>
+{% elif not guide.onboarding %}
+<div class="card" style="margin-bottom:20px"><div class="between"><div><h3>Try the wellbeing questionnaire</h3><p class="muted" style="margin:0">21 quick questions about your mood, worry and stress. It takes about 3 minutes.</p></div><a class="btn btn-ghost" href="{{ url_for('assessment') }}">Start</a></div></div>
+{% endif %}
+
+{% if total == 0 %}
+  {% if not guide.onboarding %}<div class="card empty"><h3>No check-ins yet</h3><p>Write a few lines about your day and you'll start to see your weeks here.</p><a class="btn" href="{{ url_for('analyse') }}">Start your first check-in</a></div>{% endif %}
+{% else %}
+{# 4. Recent check-ins grouped by day, with the 14-day mix beside them #}
+<div class="grid g-side" style="align-items:start">
+  <div class="card">
+    <div class="between"><h3 style="margin:0">Recent check-ins</h3><a href="{{ url_for('history') }}">View all</a></div>
+    {% for grp in groups %}
+    <div class="day-group">
+      <div class="day-title">{{ grp.title }}</div>
+      {% for r in grp["items"] %}
+      <div class="alert-row"><div class="stmt">{{ r.statement[:110] }}{{ '…' if r.statement|length > 110 }}<div class="small muted">{{ r.time }}{% if r.self %} · you said {{ face(r.self.face, 16, cls='inline-face') }}{{ r.self.name }}{% endif %}</div></div><span class="badge badge-face b-{{ r.mood.cls }}">{{ face(r.mood.face, 20) }}{{ r.mood.name }}</span></div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <h3 style="margin-bottom:2px">Your last {{ mix.days }} days</h3>
+    <p class="small muted" style="margin:0 0 10px">How your check-ins add up. Tap a colour for the percentage.</p>
+    {% if mix.total %}
+    <div class="chart-box donut-box">
+      <canvas id="mix" role="img" aria-label="Last {{ mix.days }} days: {% for sl in mix.slices %}{{ sl.name }} {{ sl.count }}{{ ', ' if not loop.last }}{% endfor %}"></canvas>
+      <div class="donut-center" aria-hidden="true">
+        {{ face(mix.top.face, 34, cls='dc-face') }}
+        <div class="dc-sub" style="margin:0">Mostly</div>
+        <div class="dc-main"><strong class="t-{{ mix.top.cls }}">{{ mix.top.name }}</strong></div>
+        <div class="dc-sub">{{ mix.top.count }} of {{ mix.total }} check-in{{ 's' if mix.total != 1 }}</div>
+      </div>
+    </div>
+    <ul class="donut-legend">
+      {% for sl in mix.slices %}<li class="{{ 'zero' if not sl.count }}">{{ face(sl.face, 22) }}{{ sl.name }} <span>· {{ sl.count }}</span></li>{% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty" style="padding:30px 10px"><p style="margin:0">No check-ins in the last {{ mix.days }} days yet.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if total %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% if mix.total %}<script>MB.friendlyDonut(document.getElementById('mix'), {{ mix.slices|tojson }});</script>{% endif %}{% endif %}{% endblock %}
